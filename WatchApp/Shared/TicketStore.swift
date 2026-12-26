@@ -12,6 +12,12 @@ struct Ticket: Identifiable, Codable, Hashable {
     let solution: String
     let answer: String
     let note: String
+    let diagram: String?
+
+    var hasDiagram: Bool {
+        guard let d = diagram else { return false }
+        return !d.isEmpty
+    }
 
     var isWarning: Bool {
         !note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty

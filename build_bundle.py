@@ -73,6 +73,13 @@ def main() -> int:
 
     print(f"Validation complete: {len(all_items)} items (38 ТЗ + 100 ПЗ), issues={issues}")
 
+    # Attach optional diagram key from data/diagrams_manifest.json
+    manifest_path = os.path.join(ROOT, "data", "diagrams_manifest.json")
+    diag_keys = set(json.load(open(manifest_path, encoding="utf-8"))) if os.path.exists(manifest_path) else set()
+    for item in all_items:
+        cand = ("tz" if item["type"] == "ТЗ" else "pz") + str(item["num"])
+        item["diagram"] = cand if cand in diag_keys else ""
+
     # 1. Master data/tickets.json & WatchApp bundle copy
     os.makedirs(os.path.join(ROOT, "data"), exist_ok=True)
     os.makedirs(os.path.join(ROOT, "WatchApp", "WatchTicketsWatch"), exist_ok=True)
@@ -82,7 +89,7 @@ def main() -> int:
     ):
         with open(out_path, "w", encoding="utf-8") as f:
             json.dump(all_items, f, ensure_ascii=False, indent=2)
-    print("Wrote data/tickets.json & WatchApp/WatchTicketsWatch/tickets.json")
+    print(f"Wrote data/tickets.json & WatchApp/WatchTicketsWatch/tickets.json ({sum(1 for x in all_items if x['diagram'])} diagrams attached)")
 
     # 2. Standalone FreeWatch/index.html
     tpl_path = os.path.join(ROOT, "FreeWatch", "index_template.html")
@@ -155,7 +162,7 @@ def main() -> int:
     md_lines = [
         "# ОУДП.01 Математика — Проверенные решения всех билетов (`181.docx`)",
         "",
-        f"Всего заданий: **{len(all_items)}** (**38** теоретических ТЗ1–ТЗ38 и **100** практических ПЗ1–ПЗ100).",
+        f"Всего заданий: **{len(all_items)}** (**38** теоретических ТЗ1–ТЗ38 и **100** практических ПЗ1–ПЗ100), рисунков/чертежей: **{sum(1 for x in all_items if x['diagram'])}**.",
         "",
         "## Найденные и исправленные ошибки в исходном `181.docx`",
         "",
@@ -173,6 +180,8 @@ def main() -> int:
         ]
         if x["note"]:
             md_lines += [f"> ⚠ {x['note']}", ""]
+        if x["diagram"]:
+            md_lines += [f"![Чертёж {x['id']}](FreeWatch/diagrams/{x['diagram']}.svg)", ""]
         md_lines += [x["solution"], "", f"**Кратко:** {x['answer']}", ""]
     md_lines += ["## Практические задания (ПЗ1–ПЗ100)", ""]
     for x in all_items:
@@ -186,6 +195,8 @@ def main() -> int:
         ]
         if x["note"]:
             md_lines += [f"> ⚠ {x['note']}", ""]
+        if x["diagram"]:
+            md_lines += [f"![Чертёж {x['id']}](FreeWatch/diagrams/{x['diagram']}.svg)", ""]
         md_lines += [x["solution"], "", f"**Ответ:** `{x['answer']}`", ""]
 
     with open(os.path.join(ROOT, "SOLUTIONS_181.md"), "w", encoding="utf-8") as f:

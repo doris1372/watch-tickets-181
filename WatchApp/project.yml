@@ -26,6 +26,8 @@ targets:
       - path: Shared
       - path: WatchTicketsWatch/tickets.json
         buildPhase: resources
+      - path: WatchTicketsWatch/Diagrams
+        buildPhase: resources
     info:
       path: CompanionIOS/Info.plist
       properties:

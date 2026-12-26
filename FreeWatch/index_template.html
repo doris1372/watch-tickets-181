@@ -150,6 +150,21 @@
     padding: 3px 8px; font-size: 11px; font-weight: 700; cursor: pointer; flex-shrink: 0;
   }
   .rec-chip.tz { background: #2b1d12; color: var(--tz); }
+  .diag-mini { color: var(--pz); font-size: 10px; opacity: 0.85; }
+  .diag-box {
+    background: #09090d; border: 1px solid #24242e; border-radius: 10px;
+    padding: 6px; margin: 6px 0; text-align: center; cursor: zoom-in;
+  }
+  .diag-box img { width: 100%; height: auto; display: block; border-radius: 6px; }
+  .diag-modal {
+    position: fixed; inset: 0; z-index: 99; background: rgba(0,0,0,0.96);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 8px;
+  }
+  .diag-modal img { max-width: 100%; max-height: 85vh; object-fit: contain; }
+  .diag-modal-close {
+    margin-top: 8px; background: var(--surface2); color: #fff; border: 1px solid #333;
+    border-radius: 999px; padding: 6px 16px; font-size: 12px; font-weight: 700; cursor: pointer;
+  }
 </style>
 </head>
 <body>
@@ -217,6 +232,10 @@
       <div class="label" id="dQLabel">Условие</div>
       <div id="dQ"></div>
     </div>
+    <div id="dDiagBox" class="diag-box hidden">
+      <div class="label" style="text-align:left;margin-bottom:3px;">Рисунок (нажми чтобы увеличить)</div>
+      <img id="dDiagImg" alt="Чертёж">
+    </div>
     <div class="sol-box">
       <div class="label" style="color:var(--pz);margin-bottom:4px;" id="dSolLabel">Решение 1-в-1</div>
       <div id="dSol"></div>
@@ -226,6 +245,11 @@
       <button class="nav-btn" id="nextBtn"></button>
     </div>
   </div>
+</div>
+
+<div id="diagModal" class="diag-modal hidden">
+  <img id="diagModalImg" alt="Увеличенный чертёж">
+  <button class="diag-modal-close" id="diagModalClose">Закрыть</button>
 </div>
 
 <script>
@@ -353,6 +377,7 @@ function renderList() {
     <button class="card" data-id="${esc(t.id)}">
       <div class="card-head">
         <span class="badge ${t.type==='ПЗ'?'pz':'tz'}">${esc(t.id)}</span>
+        ${t.diagram ? '<span class="diag-mini">▲</span>' : ''}
         ${favs.has(t.id) ? '<span class="star-mini">★</span>' : ''}
         ${t.note ? '<span class="warn-mini">⚠</span>' : ''}
         <span class="cat">${esc(t.category)}</span>
@@ -394,6 +419,17 @@ function openTicket(id, pushHash=true) {
 
   document.getElementById("dQLabel").textContent = t.type === "ТЗ" ? "Вопрос" : "Условие";
   document.getElementById("dQ").textContent = t.question;
+
+  const diagBox = document.getElementById("dDiagBox");
+  if (t.diagram) {
+    const src = "diagrams/" + t.diagram + ".svg";
+    document.getElementById("dDiagImg").src = src;
+    document.getElementById("diagModalImg").src = src;
+    diagBox.classList.remove("hidden");
+  } else {
+    diagBox.classList.add("hidden");
+  }
+
   document.getElementById("dSolLabel").textContent = t.type === "ТЗ" ? "Ответ на лист" : "Решение 1-в-1";
   document.getElementById("dSol").textContent = t.solution;
 
@@ -465,6 +501,9 @@ document.getElementById("favBtn").onclick = () => {
 document.getElementById("zMinus").onclick = () => { fontSize -= 1; applyFont(); };
 document.getElementById("zReset").onclick = () => { fontSize = 14; applyFont(); };
 document.getElementById("zPlus").onclick = () => { fontSize += 1; applyFont(); };
+document.getElementById("dDiagBox").onclick = () => document.getElementById("diagModal").classList.remove("hidden");
+document.getElementById("diagModalClose").onclick = () => document.getElementById("diagModal").classList.add("hidden");
+document.getElementById("diagModal").onclick = (e) => { if (e.target.id === "diagModal") e.target.classList.add("hidden"); };
 
 applyFont();
 renderChips();

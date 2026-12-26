@@ -133,6 +133,11 @@ struct TicketRowView: View {
                 Text(ticket.id)
                     .font(.system(size: 13, weight: .heavy, design: .rounded))
                     .foregroundColor(ticket.type == "ПЗ" ? .cyan : .orange)
+                if ticket.hasDiagram {
+                    Image(systemName: "triangle")
+                        .font(.system(size: 8.5, weight: .bold))
+                        .foregroundColor(.cyan.opacity(0.85))
+                }
                 if isFavorite {
                     Image(systemName: "star.fill")
                         .font(.system(size: 9))

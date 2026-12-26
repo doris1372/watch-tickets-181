@@ -6,8 +6,17 @@ struct TicketDetailView: View {
     let ticket: Ticket
 
     @State private var currentTicket: Ticket?
+    @State private var showDiagramZoom = false
 
     private var shown: Ticket { currentTicket ?? ticket }
+
+    private func loadDiagram(_ key: String?) -> UIImage? {
+        guard let key = key, !key.isEmpty,
+              let url = Bundle.main.url(forResource: key, withExtension: "png") else {
+            return nil
+        }
+        return UIImage(contentsOfFile: url.path)
+    }
 
     var body: some View {
         ScrollView {
@@ -103,6 +112,36 @@ struct TicketDetailView: View {
                     Text(shown.question)
                         .font(.system(size: max(11, store.bodyFontSize - 1)))
                         .foregroundColor(Color(white: 0.84))
+                }
+
+                // Crisp bundled geometry diagram (tap to enlarge)
+                if let uiImage = loadDiagram(shown.diagram) {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("РИСУНОК (нажми чтобы увеличить)")
+                            .font(.system(size: 8.5, weight: .bold))
+                            .foregroundColor(.secondary)
+                        Button {
+                            WKInterfaceDevice.current().play(.click)
+                            showDiagramZoom = true
+                        } label: {
+                            Image(uiImage: uiImage)
+                                .resizable()
+                                .aspectRatio(contentMode: .fit)
+                                .frame(maxWidth: .infinity)
+                                .cornerRadius(8)
+                                .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color(white: 0.22), lineWidth: 1))
+                        }
+                        .buttonStyle(.plain)
+                    }
+                    .sheet(isPresented: $showDiagramZoom) {
+                        ScrollView([.horizontal, .vertical]) {
+                            Image(uiImage: uiImage)
+                                .resizable()
+                                .aspectRatio(contentMode: .fit)
+                                .frame(width: 260)
+                                .padding(4)
+                        }
+                    }
                 }
 
                 Divider().opacity(0.3)

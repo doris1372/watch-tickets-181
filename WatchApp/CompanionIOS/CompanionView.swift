@@ -105,6 +105,19 @@ struct CompanionView: View {
                                 .font(.caption.weight(.bold)).foregroundColor(.secondary)
                             Text(ticket.question).font(.body)
                         }
+                        if let key = ticket.diagram, !key.isEmpty,
+                           let url = Bundle.main.url(forResource: key, withExtension: "png"),
+                           let uiImage = UIImage(contentsOfFile: url.path) {
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text("РИСУНОК").font(.caption.weight(.bold)).foregroundColor(.secondary)
+                                Image(uiImage: uiImage)
+                                    .resizable()
+                                    .aspectRatio(contentMode: .fit)
+                                    .frame(maxWidth: .infinity)
+                                    .cornerRadius(12)
+                                    .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color(white: 0.22), lineWidth: 1))
+                            }
+                        }
                         Divider()
                         VStack(alignment: .leading, spacing: 6) {
                             Text(ticket.type == "ТЗ" ? "ОТВЕТ НА ЛИСТ" : "РЕШЕНИЕ 1-В-1")
