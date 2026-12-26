@@ -1,0 +1,148 @@
+name: Build watchOS App (No Mac Required)
+
+on:
+  workflow_dispatch:
+    inputs:
+      bundle_id:
+        description: "Bundle ID (например, com.yourname.watchtickets)"
+        required: false
+        default: "com.example.watchtickets"
+      upload_testflight:
+        description: "Загрузить в TestFlight (нужны GitHub Secrets)"
+        required: false
+        type: boolean
+        default: false
+  push:
+    branches: [ main, master ]
+    paths:
+      - "WatchApp/**"
+      - ".github/workflows/build-watchos.yml"
+
+jobs:
+  build-unsigned:
+    name: Build WatchTickets (Free Cloud Unsigned IPA)
+    if: ${{ !inputs.upload_testflight }}
+    runs-on: macos-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        working-directory: WatchApp
+        run: |
+          BUNDLE_ID="${{ inputs.bundle_id || 'com.example.watchtickets' }}"
+          sed -i '' "s/com.example.watchtickets/${BUNDLE_ID}/g" project.yml
+          xcodegen generate
+
+      - name: Build Companion iOS + embedded watchOS app (unsigned)
+        working-directory: WatchApp
+        run: |
+          xcodebuild \
+            -project WatchTickets.xcodeproj \
+            -scheme CompanionIOS \
+            -configuration Release \
+            -destination "generic/platform=iOS" \
+            -sdk iphoneos \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            AD_HOC_CODE_SIGNING_ALLOWED=YES \
+            build
+
+      - name: Package unsigned IPA (with embedded Watch app)
+        working-directory: WatchApp
+        run: |
+          APP_PATH=$(find build/DerivedData/Build/Products/Release-iphoneos -maxdepth 1 -name "*.app" | head -n 1)
+          echo "Found app: $APP_PATH"
+          ls -la "$APP_PATH/Watch" || true
+          mkdir -p build/Payload
+          cp -r "$APP_PATH" build/Payload/
+          cd build && zip -r WatchTickets-unsigned.ipa Payload
+
+      - name: Upload WatchTickets-unsigned.ipa artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: WatchTickets-unsigned-ipa
+          path: WatchApp/build/WatchTickets-unsigned.ipa
+          retention-days: 30
+
+  build-testflight:
+    name: Build & Upload to TestFlight (Apple Developer Account)
+    if: ${{ inputs.upload_testflight }}
+    runs-on: macos-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        working-directory: WatchApp
+        env:
+          BUNDLE_ID: ${{ secrets.IOS_BUNDLE_ID }}
+        run: |
+          sed -i '' "s/com.example.watchtickets/${BUNDLE_ID}/g" project.yml
+          xcodegen generate
+
+      - name: Write App Store Connect API Key
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_KEY_CONTENT: ${{ secrets.ASC_KEY_P8_BASE64 }}
+        run: |
+          mkdir -p ~/.appstoreconnect/private_keys
+          echo "$ASC_KEY_CONTENT" | base64 --decode > ~/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8
+
+      - name: Archive & Export IPA via Automatic Signing
+        working-directory: WatchApp
+        env:
+          TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          cat > ExportOptions.plist <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>export</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>teamID</key><string>${TEAM_ID}</string>
+          </dict>
+          </plist>
+          EOF
+
+          xcodebuild \
+            -project WatchTickets.xcodeproj \
+            -scheme CompanionIOS \
+            -configuration Release \
+            -destination "generic/platform=iOS" \
+            -archivePath build/WatchTickets.xcarchive \
+            DEVELOPMENT_TEAM="${TEAM_ID}" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath ~/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8 \
+            -authenticationKeyID "${ASC_KEY_ID}" \
+            -authenticationKeyIssuerID "${ASC_ISSUER_ID}" \
+            archive
+
+          xcodebuild -exportArchive \
+            -archivePath build/WatchTickets.xcarchive \
+            -exportPath build/ipa \
+            -exportOptionsPlist ExportOptions.plist \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath ~/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8 \
+            -authenticationKeyID "${ASC_KEY_ID}" \
+            -authenticationKeyIssuerID "${ASC_ISSUER_ID}"
+
+      - name: Upload to TestFlight
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          IPA_PATH=$(find WatchApp/build/ipa -name "*.ipa" | head -n 1)
+          xcrun altool --upload-app --type ios --file "$IPA_PATH" --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID"

@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=3,user-scalable=yes,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="theme-color" content="#000000">
+<title>Билеты 181</title>
+<style>
+  :root {
+    --bg: #000000;
+    --surface: #141417;
+    --surface2: #1f1f24;
+    --text: #f5f5f7;
+    --muted: #8e8e98;
+    --pz: #38bdf8;
+    --tz: #fb923c;
+    --ok: #30d158;
+    --warn: #ff9f0a;
+    --fs: 14px;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+    font-size: var(--fs);
+    line-height: 1.38;
+    -webkit-text-size-adjust: 100%;
+  }
+  .wrap { max-width: 680px; margin: 0 auto; padding: 6px 6px 28px; }
+  .topbar {
+    position: sticky; top: 0; z-index: 20;
+    background: rgba(0,0,0,0.92);
+    padding: 5px 2px 6px;
+    border-bottom: 1px solid #1e1e24;
+  }
+  .title-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 5px; }
+  .brand { font-weight: 800; font-size: 14px; letter-spacing: -0.2px; }
+  .count { font-size: 11px; color: var(--muted); }
+  .search-row { display: flex; gap: 4px; align-items: center; }
+  input#q {
+    flex: 1; min-width: 0;
+    background: var(--surface2); color: var(--text);
+    border: 1px solid #2b2b33; border-radius: 10px;
+    padding: 7px 9px; font-size: 14px; outline: none;
+  }
+  input#q:focus { border-color: var(--pz); }
+  .btn-icon {
+    background: var(--surface2); color: var(--text);
+    border: 1px solid #2b2b33; border-radius: 10px;
+    padding: 7px 9px; font-size: 13px; font-weight: 700; cursor: pointer;
+    flex-shrink: 0;
+  }
+  .btn-icon.active { background: #1e3a5f; border-color: var(--pz); color: var(--pz); }
+  .chips {
+    display: flex; gap: 4px; overflow-x: auto; padding: 6px 0 2px;
+    scrollbar-width: none; -webkit-overflow-scrolling: touch;
+  }
+  .chips::-webkit-scrollbar { display: none; }
+  .chip {
+    background: var(--surface); color: #d4d4dc;
+    border: 1px solid #26262e; border-radius: 999px;
+    padding: 4px 9px; font-size: 11px; font-weight: 600;
+    white-space: nowrap; cursor: pointer; flex-shrink: 0;
+  }
+  .chip.active { background: #0a84ff; border-color: #0a84ff; color: #fff; }
+  .list { display: flex; flex-direction: column; gap: 5px; margin-top: 6px; }
+  .card {
+    background: var(--surface); border: 1px solid #202027;
+    border-radius: 12px; padding: 8px 9px; cursor: pointer;
+    text-align: left; width: 100%; color: inherit;
+  }
+  .card:active { background: #1f1f26; }
+  .card-head { display: flex; align-items: center; gap: 5px; margin-bottom: 2px; }
+  .badge { font-weight: 800; font-size: 12px; }
+  .badge.pz { color: var(--pz); }
+  .badge.tz { color: var(--tz); }
+  .cat { font-size: 10px; color: var(--muted); margin-left: auto; }
+  .star-mini { color: #ffd60a; font-size: 11px; }
+  .warn-mini { color: var(--warn); font-size: 11px; }
+  .card-title { font-size: 12.5px; color: #f2f2f7; }
+  .card-ans { font-size: 11px; color: var(--ok); margin-top: 2px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* NumPad overlay */
+  .pad-panel {
+    background: #0d0d10; border: 1px solid #2a2a33;
+    border-radius: 14px; padding: 8px; margin-top: 6px;
+  }
+  .pad-top { display: flex; align-items: center; gap: 5px; margin-bottom: 6px; }
+  .t-pill {
+    padding: 4px 10px; border-radius: 999px; border: 1px solid #2c2c34;
+    background: var(--surface); color: var(--muted); font-size: 12px; font-weight: 800; cursor: pointer;
+  }
+  .t-pill.active-pz { background: rgba(56,189,248,0.2); border-color: var(--pz); color: var(--pz); }
+  .t-pill.active-tz { background: rgba(251,146,60,0.2); border-color: var(--tz); color: var(--tz); }
+  .pad-readout { margin-left: auto; font-size: 16px; font-weight: 800; color: #fff; }
+  .pad-readout.ok { color: var(--ok); }
+  .pad-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+  .pad-key {
+    background: var(--surface2); color: #fff; border: 0; border-radius: 10px;
+    padding: 10px 0; font-size: 16px; font-weight: 700; cursor: pointer;
+  }
+  .pad-key:active { background: #33333e; }
+  .pad-key.go { background: var(--ok); color: #000; }
+  .pad-key.go:disabled { background: #1d1d22; color: #555; }
+
+  /* Detail reader */
+  .detail-head {
+    display: flex; align-items: center; gap: 6px; margin-bottom: 6px;
+    position: sticky; top: 0; z-index: 20; background: rgba(0,0,0,0.95);
+    padding: 5px 0; border-bottom: 1px solid #1f1f26;
+  }
+  .back-btn {
+    background: var(--surface2); color: #fff; border: 0; border-radius: 9px;
+    padding: 5px 9px; font-size: 12px; font-weight: 700; cursor: pointer;
+  }
+  .zoom-row { display: flex; gap: 5px; margin: 6px 0; }
+  .zoom-btn {
+    flex: 1; background: var(--surface); color: #fff; border: 1px solid #26262e;
+    border-radius: 8px; padding: 5px 0; font-size: 12px; font-weight: 700; cursor: pointer;
+  }
+  .warn-box {
+    background: rgba(255,159,10,0.13); border: 1px solid rgba(255,159,10,0.42);
+    border-radius: 10px; padding: 7px 8px; margin: 6px 0; font-size: 12px; color: #ffb340;
+  }
+  .ans-box {
+    background: rgba(48,209,88,0.12); border: 1px solid rgba(48,209,88,0.35);
+    border-radius: 10px; padding: 7px 9px; margin: 6px 0;
+  }
+  .label { font-size: 10px; font-weight: 800; letter-spacing: 0.4px; color: var(--muted); text-transform: uppercase; margin-bottom: 2px; }
+  .ans-val { color: var(--ok); font-weight: 800; font-size: calc(var(--fs) + 1px); white-space: pre-wrap; word-break: break-word; }
+  .q-box { background: var(--surface); border-radius: 10px; padding: 7px 9px; margin: 6px 0; color: #d8d8e0; white-space: pre-wrap; }
+  .sol-box {
+    background: #0b0b0e; border: 1px solid #24242c; border-radius: 10px;
+    padding: 9px; margin: 6px 0; color: #fff; white-space: pre-wrap; word-break: break-word;
+    line-height: 1.48;
+  }
+  .nav-row { display: flex; gap: 6px; margin-top: 10px; }
+  .nav-btn {
+    flex: 1; background: var(--surface2); color: #fff; border: 0; border-radius: 10px;
+    padding: 8px 6px; font-size: 12px; font-weight: 700; cursor: pointer;
+  }
+  .empty { text-align: center; color: var(--muted); padding: 24px 8px; font-size: 13px; }
+  .hidden { display: none !important; }
+  .recents { display: flex; gap: 4px; overflow-x: auto; padding: 4px 0 0; scrollbar-width: none; }
+  .rec-chip {
+    background: #17232c; color: var(--pz); border: 0; border-radius: 999px;
+    padding: 3px 8px; font-size: 11px; font-weight: 700; cursor: pointer; flex-shrink: 0;
+  }
+  .rec-chip.tz { background: #2b1d12; color: var(--tz); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <!-- LIST VIEW -->
+  <div id="listView">
+    <div class="topbar">
+      <div class="title-row">
+        <span class="brand">Билеты 181</span>
+        <span class="count" id="cnt">138</span>
+      </div>
+      <div class="search-row">
+        <input id="q" type="search" placeholder="Номер (74), слово, корень..." autocomplete="off" autocorrect="off" autocapitalize="off">
+        <button class="btn-icon" id="padBtn" title="Ввод номера">#</button>
+        <button class="btn-icon" id="clrBtn" title="Очистить">×</button>
+      </div>
+      <div class="chips" id="chips"></div>
+      <div class="recents hidden" id="recents"></div>
+    </div>
+
+    <div class="pad-panel hidden" id="padPanel">
+      <div class="pad-top">
+        <button class="t-pill active-pz" id="padPZ">ПЗ</button>
+        <button class="t-pill" id="padTZ">ТЗ</button>
+        <span class="pad-readout" id="padRead">—</span>
+      </div>
+      <div class="pad-grid">
+        <button class="pad-key" data-k="1">1</button>
+        <button class="pad-key" data-k="2">2</button>
+        <button class="pad-key" data-k="3">3</button>
+        <button class="pad-key" data-k="4">4</button>
+        <button class="pad-key" data-k="5">5</button>
+        <button class="pad-key" data-k="6">6</button>
+        <button class="pad-key" data-k="7">7</button>
+        <button class="pad-key" data-k="8">8</button>
+        <button class="pad-key" data-k="9">9</button>
+        <button class="pad-key" data-k="del">⌫</button>
+        <button class="pad-key" data-k="0">0</button>
+        <button class="pad-key go" data-k="ok" id="padGo" disabled>OK</button>
+      </div>
+    </div>
+
+    <div class="list" id="list"></div>
+  </div>
+
+  <!-- DETAIL VIEW -->
+  <div id="detailView" class="hidden">
+    <div class="detail-head">
+      <button class="back-btn" id="backBtn">←</button>
+      <span class="badge" id="dId"></span>
+      <span class="cat" id="dCat"></span>
+      <button class="btn-icon" id="favBtn" style="padding:4px 8px;">☆</button>
+    </div>
+    <div class="zoom-row">
+      <button class="zoom-btn" id="zMinus">A−</button>
+      <button class="zoom-btn" id="zReset">14</button>
+      <button class="zoom-btn" id="zPlus">A+</button>
+    </div>
+    <div id="dWarn" class="warn-box hidden"></div>
+    <div id="dAnsBox" class="ans-box hidden">
+      <div class="label" style="color:var(--ok);">Ответ</div>
+      <div class="ans-val" id="dAns"></div>
+    </div>
+    <div class="q-box">
+      <div class="label" id="dQLabel">Условие</div>
+      <div id="dQ"></div>
+    </div>
+    <div class="sol-box">
+      <div class="label" style="color:var(--pz);margin-bottom:4px;" id="dSolLabel">Решение 1-в-1</div>
+      <div id="dSol"></div>
+    </div>
+    <div class="nav-row">
+      <button class="nav-btn" id="prevBtn"></button>
+      <button class="nav-btn" id="nextBtn"></button>
+    </div>
+  </div>
+</div>
+
+<script>
+const TICKETS = __TICKETS_JSON__;
+
+const FILTERS = [
+  ["ALL", "Все"], ["ПЗ", "ПЗ"], ["ТЗ", "ТЗ"], ["FAV", "★"],
+  ["Числа и алгебра", "Числа"], ["Корни и выражения", "Корни"],
+  ["Стереометрия", "Стерео"], ["Векторы и координаты", "Векторы"],
+  ["Тела и объёмы", "Фигуры"], ["Тригонометрия", "Тригон."]
+];
+
+function norm(s) {
+  return String(s || "").toLowerCase()
+    .replace(/ё/g, "е").replace(/[−–—]/g, "-")
+    .replace(/[·•×]/g, " ").replace(/÷/g, "/")
+    .replace(/π/g, "п").replace(/√/g, "корень ")
+    .replace(/∛/g, "корень3 ").replace(/∜/g, "корень4 ")
+    .replace(/²/g, "2").replace(/³/g, "3").replace(/⁴/g, "4").replace(/⁵/g, "5").replace(/⁶/g, "6")
+    .replace(/₁/g, "1").replace(/₂/g, "2").replace(/₃/g, "3")
+    .replace(/,/g, ".").replace(/°/g, "").replace(/[();:⃗]/g, " ")
+    .replace(/pz/g, "пз").replace(/tz/g, "тз")
+    .replace(/\s+/g, " ").trim();
+}
+
+const INDEX = TICKETS.map(t => ({
+  t,
+  nid: norm(t.id),
+  ntitle: norm(t.title),
+  blob: norm([t.id, t.type + t.num, t.type + " " + t.num, t.num, t.category, t.title, t.question, t.keywords, t.answer].join(" "))
+}));
+
+let favs = new Set();
+let recents = [];
+let fontSize = 14;
+let activeFilter = "ALL";
+let currentId = null;
+let padType = "ПЗ";
+let padDigits = "";
+
+try {
+  favs = new Set(JSON.parse(localStorage.getItem("wt_favs") || "[]"));
+  recents = JSON.parse(localStorage.getItem("wt_rec") || "[]");
+  fontSize = Number(localStorage.getItem("wt_fs") || "14") || 14;
+} catch (e) {}
+
+function applyFont() {
+  fontSize = Math.max(11, Math.min(20, fontSize));
+  document.documentElement.style.setProperty("--fs", fontSize + "px");
+  document.getElementById("zReset").textContent = String(fontSize);
+  try { localStorage.setItem("wt_fs", String(fontSize)); } catch (e) {}
+}
+
+function saveFavs() { try { localStorage.setItem("wt_favs", JSON.stringify([...favs])); } catch (e) {} }
+function saveRec(id) {
+  recents = [id, ...recents.filter(x => x !== id)].slice(0, 8);
+  try { localStorage.setItem("wt_rec", JSON.stringify(recents)); } catch (e) {}
+}
+
+function esc(s) {
+  return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+}
+
+function renderChips() {
+  const el = document.getElementById("chips");
+  el.innerHTML = FILTERS.map(([k, lbl]) =>
+    `<button class="chip ${activeFilter===k?'active':''}" data-f="${esc(k)}">${esc(lbl)}</button>`
+  ).join("");
+  el.querySelectorAll(".chip").forEach(b => b.onclick = () => {
+    activeFilter = b.dataset.f;
+    renderChips();
+    renderList();
+  });
+}
+
+function renderRecents() {
+  const el = document.getElementById("recents");
+  const q = document.getElementById("q").value.trim();
+  if (q || activeFilter !== "ALL" || !recents.length) {
+    el.classList.add("hidden"); return;
+  }
+  el.classList.remove("hidden");
+  el.innerHTML = recents.map(id => {
+    const isTz = id.startsWith("ТЗ");
+    return `<button class="rec-chip ${isTz?'tz':''}" data-id="${esc(id)}">${esc(id)}</button>`;
+  }).join("");
+  el.querySelectorAll(".rec-chip").forEach(b => b.onclick = () => openTicket(b.dataset.id));
+}
+
+function renderList() {
+  renderRecents();
+  const qn = norm(document.getElementById("q").value);
+  const qCompact = qn.replace(/\s+/g, "");
+  const tokens = qn ? qn.split(" ") : [];
+  const exactNum = /^\d+$/.test(qCompact) ? Number(qCompact) : null;
+
+  let res = INDEX.filter(({t}) => {
+    if (activeFilter === "ALL") return true;
+    if (activeFilter === "ПЗ" || activeFilter === "ТЗ") return t.type === activeFilter;
+    if (activeFilter === "FAV") return favs.has(t.id);
+    return t.category === activeFilter;
+  });
+
+  if (tokens.length) {
+    res = res.filter(x => tokens.every(tok => x.blob.includes(tok)))
+      .map(x => {
+        let s = 0;
+        if (x.nid === qCompact) s += 1000;
+        else if (exactNum !== null && x.t.num === exactNum) s += (x.t.type === "ПЗ" ? 900 : 850);
+        else if (x.nid.startsWith(qCompact)) s += 700;
+        else if (x.ntitle.includes(qn)) s += 300;
+        if (x.t.type === "ПЗ") s += 5;
+        return {x, s};
+      })
+      .sort((a, b) => b.s - a.s || (a.x.t.type === b.x.t.type ? a.x.t.num - b.x.t.num : (a.x.t.type === "ПЗ" ? -1 : 1)))
+      .map(o => o.x);
+  }
+
+  document.getElementById("cnt").textContent = res.length + " шт.";
+  const listEl = document.getElementById("list");
+  if (!res.length) {
+    listEl.innerHTML = `<div class="empty">Ничего не найдено</div>`; return;
+  }
+  listEl.innerHTML = res.map(({t}) => `
+    <button class="card" data-id="${esc(t.id)}">
+      <div class="card-head">
+        <span class="badge ${t.type==='ПЗ'?'pz':'tz'}">${esc(t.id)}</span>
+        ${favs.has(t.id) ? '<span class="star-mini">★</span>' : ''}
+        ${t.note ? '<span class="warn-mini">⚠</span>' : ''}
+        <span class="cat">${esc(t.category)}</span>
+      </div>
+      <div class="card-title">${esc(t.title)}</div>
+      ${t.type==='ПЗ' && t.answer ? `<div class="card-ans">Ответ: ${esc(t.answer)}</div>` : ''}
+    </button>
+  `).join("");
+  listEl.querySelectorAll(".card").forEach(b => b.onclick = () => openTicket(b.dataset.id));
+}
+
+function openTicket(id, pushHash=true) {
+  const idx = TICKETS.findIndex(x => x.id === id);
+  if (idx < 0) return;
+  const t = TICKETS[idx];
+  currentId = t.id;
+  saveRec(t.id);
+
+  document.getElementById("listView").classList.add("hidden");
+  document.getElementById("detailView").classList.remove("hidden");
+  window.scrollTo(0, 0);
+
+  const dId = document.getElementById("dId");
+  dId.textContent = t.id;
+  dId.className = "badge " + (t.type === "ПЗ" ? "pz" : "tz");
+  document.getElementById("dCat").textContent = t.category;
+  document.getElementById("favBtn").textContent = favs.has(t.id) ? "★" : "☆";
+  document.getElementById("favBtn").style.color = favs.has(t.id) ? "#ffd60a" : "#8e8e98";
+
+  const warn = document.getElementById("dWarn");
+  if (t.note) { warn.textContent = "⚠ " + t.note; warn.classList.remove("hidden"); }
+  else warn.classList.add("hidden");
+
+  const ansBox = document.getElementById("dAnsBox");
+  if (t.type === "ПЗ" && t.answer) {
+    document.getElementById("dAns").textContent = t.answer;
+    ansBox.classList.remove("hidden");
+  } else ansBox.classList.add("hidden");
+
+  document.getElementById("dQLabel").textContent = t.type === "ТЗ" ? "Вопрос" : "Условие";
+  document.getElementById("dQ").textContent = t.question;
+  document.getElementById("dSolLabel").textContent = t.type === "ТЗ" ? "Ответ на лист" : "Решение 1-в-1";
+  document.getElementById("dSol").textContent = t.solution;
+
+  const prev = TICKETS[idx - 1];
+  const next = TICKETS[idx + 1];
+  const pBtn = document.getElementById("prevBtn");
+  const nBtn = document.getElementById("nextBtn");
+  if (prev) { pBtn.textContent = "← " + prev.id; pBtn.disabled = false; pBtn.onclick = () => openTicket(prev.id); }
+  else { pBtn.textContent = "—"; pBtn.disabled = true; pBtn.onclick = null; }
+  if (next) { nBtn.textContent = next.id + " →"; nBtn.disabled = false; nBtn.onclick = () => openTicket(next.id); }
+  else { nBtn.textContent = "—"; nBtn.disabled = true; nBtn.onclick = null; }
+
+  if (pushHash) history.replaceState(null, "", "#" + encodeURIComponent(t.id));
+}
+
+function showList() {
+  currentId = null;
+  document.getElementById("detailView").classList.add("hidden");
+  document.getElementById("listView").classList.remove("hidden");
+  history.replaceState(null, "", "#");
+  renderList();
+}
+
+function updatePad() {
+  const max = padType === "ПЗ" ? 100 : 38;
+  document.getElementById("padPZ").className = "t-pill " + (padType === "ПЗ" ? "active-pz" : "");
+  document.getElementById("padTZ").className = "t-pill " + (padType === "ТЗ" ? "active-tz" : "");
+  const n = Number(padDigits);
+  const ok = padDigits !== "" && n >= 1 && n <= max;
+  const rd = document.getElementById("padRead");
+  rd.textContent = padDigits ? padType + padDigits : "—";
+  rd.className = "pad-readout" + (ok ? " ok" : "");
+  document.getElementById("padGo").disabled = !ok;
+}
+
+document.getElementById("q").addEventListener("input", renderList);
+document.getElementById("clrBtn").onclick = () => { document.getElementById("q").value = ""; renderList(); };
+document.getElementById("padBtn").onclick = () => {
+  const p = document.getElementById("padPanel");
+  const open = p.classList.toggle("hidden") === false;
+  document.getElementById("padBtn").classList.toggle("active", open);
+  updatePad();
+};
+document.getElementById("padPZ").onclick = () => { padType = "ПЗ"; padDigits = ""; updatePad(); };
+document.getElementById("padTZ").onclick = () => { padType = "ТЗ"; padDigits = ""; updatePad(); };
+document.querySelectorAll(".pad-key").forEach(btn => {
+  btn.onclick = () => {
+    const k = btn.dataset.k;
+    const max = padType === "ПЗ" ? 100 : 38;
+    if (k === "del") padDigits = padDigits.slice(0, -1);
+    else if (k === "ok") { openTicket(padType + Number(padDigits)); return; }
+    else {
+      const next = padDigits + k;
+      if (next.length <= 3 && Number(next) <= max) padDigits = next;
+      else if (Number(k) <= max) padDigits = k;
+    }
+    updatePad();
+  };
+});
+
+document.getElementById("backBtn").onclick = showList;
+document.getElementById("favBtn").onclick = () => {
+  if (!currentId) return;
+  if (favs.has(currentId)) favs.delete(currentId); else favs.add(currentId);
+  saveFavs();
+  document.getElementById("favBtn").textContent = favs.has(currentId) ? "★" : "☆";
+  document.getElementById("favBtn").style.color = favs.has(currentId) ? "#ffd60a" : "#8e8e98";
+};
+document.getElementById("zMinus").onclick = () => { fontSize -= 1; applyFont(); };
+document.getElementById("zReset").onclick = () => { fontSize = 14; applyFont(); };
+document.getElementById("zPlus").onclick = () => { fontSize += 1; applyFont(); };
+
+applyFont();
+renderChips();
+renderList();
+
+if (location.hash && location.hash.length > 1) {
+  const h = decodeURIComponent(location.hash.slice(1));
+  const hit = INDEX.find(x => x.t.id.toLowerCase() === h.toLowerCase() || x.nid === norm(h));
+  if (hit) openTicket(hit.t.id, false);
+}
+</script>
+</body>
+</html>
